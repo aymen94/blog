@@ -1,5 +1,4 @@
-// Live bonus for "WebGPU from Zero to First Steps".
-// Loaded only when the reader opens the 🎁 box, and paused when it's closed or off screen.
+// Live bonus for "WebGPU from Zero to First Steps". -> http://aymen94.github.io/blog/posts/webgpu-from-zero-to-first-steps/
 const box = document.getElementById('bonus');
 const canvas = document.getElementById('bonus-canvas');
 
