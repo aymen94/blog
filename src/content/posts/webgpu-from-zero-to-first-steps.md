@@ -15,9 +15,9 @@ draft: false
 
 Learn WebGPU step by step, with real code you can run and break:
 
-1. 🔺 a spinning **triangle**, or a 🧊 **3D cube**
-2. 🧮 a **compute shader** that squares 1,000 numbers
-3. 🧪 **exercises** after each part, with solutions
+1. **triangle**, or a **3D cube**
+2. **compute shader** that squares 1,000 numbers
+3. **exercises** after each part, with solutions
 
 Two files, a browser and a local server. No framework, no bundler.
 
@@ -94,7 +94,7 @@ Shaders are written in **WGSL**. If you know Rust, it will look familiar: `fn`, 
 | `@fragment` | pixel covered by a shape | the pixel's color |
 | `@compute` | item of work you ask for | nothing; it writes into buffers |
 
-The GPU runs thousands of these calls in parallel. Think of `Array.map`, but on the GPU.
+he GPU runs thousands of these calls in parallel. Think of `Promise.all()`, where every pixel is its own independent task running at the exact same time
 
 ### 3. The objects you'll meet
 
@@ -322,7 +322,7 @@ requestAnimationFrame(frame);
 
 Every frame does **update -> record -> submit**. Every WebGPU render loop has this shape, even in big engines. They just record more commands.
 
-### Step 6b (optional): Make it a cube 🧊
+### Step 6b (optional): Make it a cube
 
 Prefer 3D? Change three things.
 
@@ -392,7 +392,7 @@ function frame(timeMs) {
 
 Same flow as before, just more math in the shader and one extra texture.
 
-### 🧪 Practice: render
+### Practice: render
 
 Try each one yourself before opening the solution.
 
@@ -558,7 +558,7 @@ Last: 998001
 - **Two buffers:** JavaScript can only read a `MAP_READ` buffer, and that can't also be `STORAGE`. So copy the result over, then read it.
 - **`.slice(0)` before `unmap()`**, or your data disappears.
 
-### 🧪 Practice: compute
+### Practice: compute
 
 **1. Cube the numbers instead of squaring them.**
 
@@ -619,10 +619,10 @@ It runs just as fast, but the last value isn't exactly `999998000001`. An `f32` 
 
 ## My habits
 
-- 🏷️ **Label everything.** Error messages use the labels.
-- 🏗️ **Create once, update often.** Pipelines and buffers at startup; in the loop, only update, record and submit.
-- 🔌 **Handle `device.lost`** in real apps.
-- 🐢 **One small step at a time.** When something breaks, you know what changed.
+- **Label everything.** Error messages use the labels.
+- **Create once, update often.** Pipelines and buffers at startup; in the loop, only update, record and submit.
+- **Handle `device.lost`** in real apps.
+- **One small step at a time.** When something breaks, you know what changed.
 
 ## What's next
 
@@ -634,8 +634,8 @@ If you build something with this, or get stuck, find me on [GitHub](https://gith
 
 <details id="bonus">
 <summary>🎁 Open me</summary>
-<p>🎉 <strong>Congratulations!</strong> You can talk to the GPU now. 🥳</p>
-<p>This is the code from this post, running live on <strong>your</strong> GPU, right here on the page. 👇 <strong>Click it</strong> to switch between the cube 🧊 and the triangle 🔺. Have fun! 😄</p>
+<p>🎉<strong>Congratulations!</strong> You can talk to the GPU now. 🥳</p>
+<p>This is the code from this post, running live on <strong>your</strong> GPU, right here on the page. 👇 <strong>Click it</strong> Have fun! 😄</p>
 <canvas id="bonus-canvas" style="display:block;width:100%;max-width:480px;aspect-ratio:3/2;background:#111;cursor:pointer"></canvas>
 <p id="bonus-msg" class="muted"></p>
 </details>
