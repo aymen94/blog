@@ -1,18 +1,17 @@
 ---
 title: "WebGPU from Zero to First Steps"
-description: "A hands-on WebGPU guide: set up a canvas, draw a rotating triangle, and read results from a compute shader."
+description: "Draw an animated triangle and run a simple GPU calculation with WebGPU."
 pubDate: 2026-11-30
 tags:
   - WebGPU
   - WGSL
   - GPU
-  - GPU Compute
   - JavaScript
   - Web Development
 draft: false
 ---
  
-WebGPU is the browser API for sending rendering and compute work to the GPU. This guide starts with a triangle: first draw it, then pass an angle from JavaScript to make it spin. After that, a compute shader squares 1,000 numbers and JavaScript reads a few results. The setup is just an HTML file and a JavaScript file served from `localhost` or HTTPS.
+WebGPU lets browser code use the GPU. This guide draws an animated triangle, then uses a compute shader to square numbers.
 ---
  
 ## Part 1: Setup
