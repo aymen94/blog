@@ -27,7 +27,7 @@ const base = import.meta.env.BASE_URL;
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="header">
       <nav class="nav" aria-label="Main navigation">
-        <a href={base}>Home</a>
+        <a href="/#">Home</a>
         <a href={`${base}posts/`}>Articles</a>
         <a href={`${base}tags/`}>Tags</a>
         <a href={`${base}about/`}>About</a>
@@ -48,7 +48,7 @@ const base = import.meta.env.BASE_URL;
     <main id="main" class="container"><slot /></main>
     <footer class="footer">
       <ul class="footer-links">
-        <li><a href="https://aymen.xyz/">Main website</a></li>
+        <li><a href="/#">Home</a></li>
         <li><a href="https://github.com/aymen94">GitHub</a></li>
         <li><a href={`${base}rss.xml`}>RSS</a></li>
       </ul>
