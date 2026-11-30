@@ -86,7 +86,7 @@ Part 1 renders (triangle or cube). Part 2 computes.
 
 ### 2. Shaders are functions that run on the GPU
 
-Shaders are written in **WGSL**. If you know Rust, it will look familiar: `fn`, `let`, `var`, and types like `f32` and `u32`.
+Shaders are written in WGSL. If you know Rust, C++, or JavaScript, it will look familiar: it mixes JS-style let and var keywords with Rust `fn` and -> syntax, plus C-style strict types like `f32` and `u32`.
 
 | Shader | Runs once per... | Returns |
 |---|---|---|
@@ -482,7 +482,8 @@ fn fs(fsIn: VertexOut) -> @location(0) vec4f {
 
 ### Step 7: Square 1,000 numbers
 
-The GPU isn't only for drawing. A **compute shader** runs the same function over many values at once, like `Array.map` but in parallel. This is the same machinery behind the matrix math in the local LLMs I like to experiment with.
+The GPU isn't only for drawing. A **compute shader** runs the same function over many values at once like `Promise.all(weights.map(fn))`, kicking off thousands of math operations simultaneously. 
+This is the same machinery behind the matrix math in the local LLMs.
 
 ```js
 const computeCode = /* wgsl */ `
@@ -616,19 +617,6 @@ It runs just as fast, but the last value isn't exactly `999998000001`. An `f32` 
 | Pipeline / format error | Pipeline `targets` format differs from the canvas format |
 | Result array is empty | Read the mapped data after `unmap()` |
 | Last items not computed | Dispatched too few workgroups (use `Math.ceil`) |
-
-## My habits
-
-- **Label everything.** Error messages use the labels.
-- **Create once, update often.** Pipelines and buffers at startup; in the loop, only update, record and submit.
-- **Handle `device.lost`** in real apps.
-- **One small step at a time.** When something breaks, you know what changed.
-
-## What's next
-
-Vertex buffers, textures, instancing, then matrices and real 3D. I'll cover some of these in future posts, including how they map onto a Rust and WebAssembly engine like wamr3d.
-
-If you build something with this, or get stuck, find me on [GitHub](https://github.com/aymen94). Happy hacking! 🚀
 
 ## One more thing…
 
