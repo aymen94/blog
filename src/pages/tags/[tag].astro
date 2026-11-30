@@ -1,0 +1,25 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostList from '../../components/PostList.astro';
+import { isVisiblePost } from '../../utils/posts';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('posts', ({ data }) => isVisiblePost(data));
+  const tags = [...new Set(posts.flatMap((post) => post.data.tags.map((tag) => tag.toLowerCase())))];
+  return tags.map((tag) => ({ params: { tag }, props: {
+    posts: posts.filter((post) => post.data.tags.some((postTag) => postTag.toLowerCase() === tag))
+      .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()),
+  } }));
+}
+
+const { tag } = Astro.params;
+const { posts } = Astro.props;
+const label = posts.flatMap((post) => post.data.tags).find((item) => item.toLowerCase() === tag) ?? tag;
+---
+
+<BaseLayout title={`${label} - Aymen Naghmouchi`} description={`Articles tagged ${label} by Aymen Naghmouchi.`}>
+  <section class="intro"><h1>{label}</h1><p>Articles filed under this tag.</p></section>
+  <section class="section" aria-label={`Articles tagged ${label}`}><PostList posts={posts} /></section>
+  <a class="back-link" href={`${import.meta.env.BASE_URL}tags/`}>← All tags</a>
+</BaseLayout>

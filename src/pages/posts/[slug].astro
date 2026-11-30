@@ -1,0 +1,39 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getPostUrl, isVisiblePost } from '../../utils/posts';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('posts', ({ data }) => isVisiblePost(data));
+  return posts.map((post) => ({ params: { slug: post.id.replace(/\.md$/, '') }, props: { post } }));
+}
+
+const { post } = Astro.props;
+const { Content, headings } = await render(post);
+const tocHeadings = headings.filter(({ depth }) => depth > 1 && depth < 4);
+const readingMinutes = Math.max(1, Math.ceil(post.body.split(/\s+/).length / 220));
+const canonical = new URL(getPostUrl(post.id).replace(/^\//, ''), Astro.site).href;
+---
+
+<BaseLayout title={`${post.data.title} - Aymen Naghmouchi`} description={post.data.description} canonical={canonical}>
+  <article>
+    <header class="article-header">
+      <h1>{post.data.title}</h1>
+      <p>{post.data.description}</p>
+      <p class="meta">
+        <time datetime={post.data.pubDate.toISOString()}>{post.data.pubDate.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}</time>
+        {post.data.updatedDate && <> - Updated <time datetime={post.data.updatedDate.toISOString()}>{post.data.updatedDate.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}</time></>}
+        {' - '}{readingMinutes} min read
+      </p>
+      {post.data.tags.length > 0 && <ul class="tags" aria-label="Tags">
+        {post.data.tags.map((tag) => <li><a href={`${import.meta.env.BASE_URL}tags/${encodeURIComponent(tag.toLowerCase())}/`}>{tag}</a></li>)}
+      </ul>}
+    </header>
+    {tocHeadings.length > 4 && <nav class="toc" aria-label="Table of contents">
+      <p>On this page</p>
+      <ul>{tocHeadings.map((heading) => <li><a href={`#${heading.slug}`}>{heading.text}</a></li>)}</ul>
+    </nav>}
+    <div class="article-content"><Content /></div>
+  </article>
+  <a class="back-link" href={`${import.meta.env.BASE_URL}posts/`}>← Back to articles</a>
+</BaseLayout>

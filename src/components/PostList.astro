@@ -1,0 +1,21 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { getPostUrl } from '../utils/posts';
+
+interface Props { posts: CollectionEntry<'posts'>[] }
+const { posts } = Astro.props;
+const base = import.meta.env.BASE_URL;
+---
+
+<ul class="post-list">
+  {posts.map((post) => (
+    <li>
+      <time class="meta" datetime={post.data.pubDate.toISOString()}>{post.data.pubDate.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}</time>
+      <a class="post-title" href={getPostUrl(post.id)}>{post.data.title}</a>
+      <p class="post-description">{post.data.description}</p>
+      {post.data.tags.length > 0 && <ul class="tags" aria-label="Tags">
+        {post.data.tags.map((tag) => <li><a href={`${base}tags/${encodeURIComponent(tag.toLowerCase())}/`}>{tag}</a></li>)}
+      </ul>}
+    </li>
+  ))}
+</ul>

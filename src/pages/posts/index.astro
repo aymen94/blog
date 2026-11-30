@@ -1,0 +1,22 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostList from '../../components/PostList.astro';
+import BlogSidebar from '../../components/BlogSidebar.astro';
+import { isVisiblePost } from '../../utils/posts';
+
+const posts = (await getCollection('posts', ({ data }) => isVisiblePost(data)))
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+---
+
+<BaseLayout title="Writing - Aymen Naghmouchi" description="Notes and experiments on WebGPU, Rust, practical AI, and open source software by Aymen Naghmouchi.">
+  <section class="intro"><h1>Writing</h1><p>Project notes, experiments, and lessons from what I’m exploring.</p></section>
+  <div class="page-columns">
+    <div class="primary-column">
+      <section class="section" aria-label="Published articles">
+        {posts.length ? <PostList posts={posts} /> : <p class="muted">No articles published yet.</p>}
+      </section>
+    </div>
+    <BlogSidebar />
+  </div>
+</BaseLayout>

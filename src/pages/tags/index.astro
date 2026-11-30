@@ -1,0 +1,17 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { isVisiblePost } from '../../utils/posts';
+
+const posts = await getCollection('posts', ({ data }) => isVisiblePost(data));
+const counts = new Map<string, number>();
+for (const post of posts) for (const tag of post.data.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+const tags = [...counts].sort(([a], [b]) => a.localeCompare(b));
+---
+
+<BaseLayout title="Topics - Aymen Naghmouchi" description="Browse Aymen's writing by topic.">
+  <section class="intro"><h1>Topics</h1><p>Explore the topics behind my projects and notes.</p></section>
+  <section class="section" aria-label="Tags">
+    {tags.length ? <ul class="tag-list">{tags.map(([tag, count]) => <li><a href={`${import.meta.env.BASE_URL}tags/${encodeURIComponent(tag.toLowerCase())}/`}>{tag}</a> <span class="muted">({count})</span></li>)}</ul> : <p class="muted">Topics will appear as I publish more writing.</p>}
+  </section>
+</BaseLayout>

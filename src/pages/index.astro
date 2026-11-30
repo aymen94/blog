@@ -1,0 +1,29 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostList from '../components/PostList.astro';
+import BlogSidebar from '../components/BlogSidebar.astro';
+import { isVisiblePost } from '../utils/posts';
+
+const posts = (await getCollection('posts', ({ data }) => isVisiblePost(data)))
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+  .slice(0, 5);
+---
+
+<BaseLayout title="Aymen Naghmouchi - Programmer" description="Aymen is a passionate programmer, coding, learning, and building useful things.">
+  <section class="intro" aria-labelledby="name">
+    <h1 id="name">AYMEN NAGHMOUCHI</h1>
+    <p class="muted">Passionate programmer</p>
+    <p>I love coding, learning new things, and building useful projects.</p>
+  </section>
+  <div class="page-columns">
+    <div class="primary-column">
+      <section class="section" aria-labelledby="latest-title">
+        <h2 id="latest-title">Latest writing</h2>
+        {posts.length ? <PostList posts={posts} /> : <p class="muted">New articles coming soon.</p>}
+        <p><a href={`${import.meta.env.BASE_URL}posts/`}>All articles -></a></p>
+      </section>
+    </div>
+    <BlogSidebar />
+  </div>
+</BaseLayout>
