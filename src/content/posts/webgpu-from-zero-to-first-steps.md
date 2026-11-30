@@ -94,7 +94,7 @@ Shaders are written in **WGSL**. If you know Rust, it will look familiar: `fn`, 
 | `@fragment` | pixel covered by a shape | the pixel's color |
 | `@compute` | item of work you ask for | nothing; it writes into buffers |
 
-he GPU runs thousands of these calls in parallel. Think of `Promise.all()`, where every pixel is its own independent task running at the exact same time
+The GPU runs thousands of these calls in parallel. Think of `Promise.all()`, where every pixel is its own independent task running at the exact same time
 
 ### 3. The objects you'll meet
 
@@ -636,7 +636,9 @@ If you build something with this, or get stuck, find me on [GitHub](https://gith
 <summary>🎁 Open me</summary>
 <strong>Congratulations!</strong> You can talk to the GPU now. 🥳</p>
 <canvas id="bonus-canvas" style="display:block;width:100%;max-width:480px;aspect-ratio:3/2;background:#111;cursor:pointer"></canvas>
-<p id="bonus-msg" class="muted"></p>
+<p id="bonus-msg" class="muted">
+js file [webgpu-bonus.js](/blog/bonus/webgpu-bonus.js)
+</p>
 </details>
 
 <script type="module">
@@ -644,4 +646,3 @@ const box = document.getElementById('bonus');
 box.addEventListener('toggle', () => box.open && import('/blog/bonus/webgpu-bonus.js'), { once: true });
 </script>
 
-All thing in this js file [webgpu-bonus.js](/blog/bonus/webgpu-bonus.js)
