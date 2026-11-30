@@ -54,8 +54,6 @@ a:hover { color: var(--link-hover); text-decoration: underline; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .container, .header, .footer { width: min(100% - 2rem, 720px); margin-inline: auto; }
 .header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1rem; border-bottom: 1px solid var(--border); }
-.brand, .nav a { color: inherit; }
-.brand { font-weight: 600; white-space: nowrap; }
 .nav { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
 .theme-toggle { display: grid; place-items: center; height: 2rem; width: 2rem; flex: 0 0 auto; border: 1px solid currentColor; color: inherit; background: transparent; cursor: pointer; }
 .theme-toggle[hidden] { visibility: hidden; }
