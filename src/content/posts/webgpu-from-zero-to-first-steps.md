@@ -634,8 +634,7 @@ If you build something with this, or get stuck, find me on [GitHub](https://gith
 
 <details id="bonus">
 <summary>🎁 Open me</summary>
-<p>🎉<strong>Congratulations!</strong> You can talk to the GPU now. 🥳</p>
-<p>This is the code from this post, running live on <strong>your</strong> GPU, right here on the page. 👇 <strong>Click it</strong> Have fun! 😄</p>
+<strong>Congratulations!</strong> You can talk to the GPU now. 🥳</p>
 <canvas id="bonus-canvas" style="display:block;width:100%;max-width:480px;aspect-ratio:3/2;background:#111;cursor:pointer"></canvas>
 <p id="bonus-msg" class="muted"></p>
 </details>
@@ -645,4 +644,4 @@ const box = document.getElementById('bonus');
 box.addEventListener('toggle', () => box.open && import('/blog/bonus/webgpu-bonus.js'), { once: true });
 </script>
 
-No libraries, no build step: the whole thing is one small file, [webgpu-bonus.js](/blog/bonus/webgpu-bonus.js). 😉
+All thing in this js file [webgpu-bonus.js](/blog/bonus/webgpu-bonus.js)
