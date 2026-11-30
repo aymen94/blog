@@ -1,5 +1,5 @@
 ---
-title: "WebGPU: A Triangle and a Compute Shader"
+title: "WebGPU from Zero to First Steps"
 description: A hands-on WebGPU guide: set up a canvas, draw a rotating triangle, and read results from a compute shader.
 pubDate: 2026-11-30
 tags:
