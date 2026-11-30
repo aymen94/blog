@@ -90,12 +90,14 @@ a:hover {
   gap: .5rem 1rem;
 }
 
+.nav a {
+  color: inherit;
+}
+
 .theme-toggle {
   display: grid;
   place-items: center;
-  height: 2rem;
-  width: 2rem;
-  flex: 0 0 auto;
+  height: auto;
   border: 1px solid currentColor;
   color: inherit;
   background: transparent;
@@ -390,16 +392,5 @@ h2 {
   .page-columns {
     grid-template-columns: 1fr;
     gap: 1.5rem;
-  }
-}
-
-@media (max-width: 560px) {
-  .header {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .nav {
-    gap: .35rem 1rem;
   }
 }

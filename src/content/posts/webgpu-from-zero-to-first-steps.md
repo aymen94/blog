@@ -11,7 +11,11 @@ tags:
 draft: false
 ---
  
-WebGPU lets browser code use the GPU. This guide draws an animated triangle, then uses a compute shader to square numbers.
+## Introduction
+
+WebGPU is a browser API for using the GPU to render graphics and run calculations in parallel.
+In this hands-on guide, you'll build two small examples: an animated, colorful triangle and a compute shader that squares numbers. Along the way, you'll learn how JavaScript, WGSL shaders, and GPU resources work together—with no build step required.
+
 ---
  
 ## Part 1: Setup
