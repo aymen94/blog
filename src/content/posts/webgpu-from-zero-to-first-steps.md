@@ -1,6 +1,6 @@
 ---
-title: "Getting Started with WebGPU"
-description: A simple introduction to WebGPU, with the basics and three small programs you can run in your browser.
+title: "WebGPU: A Triangle and a Compute Shader"
+description: A hands-on WebGPU guide: set up a canvas, draw a rotating triangle, and read results from a compute shader.
 pubDate: 2026-11-30
 tags:
   - WebGPU
@@ -12,34 +12,28 @@ tags:
 draft: false
 ---
  
-WebGPU lets a web page use the graphics card. You can use it to draw images or run calculations on the GPU. It is a newer way to work with graphics on the web.
- 
-If you're new to WebGPU, this guide will help you get started. We'll look at the main ideas and try them in the browser. By the end, you'll have three small examples to run:
- 
-1. A **colorful triangle** on the screen.
-2. The same triangle **spinning**, driven by data you send from JavaScript.
-3. A **GPU calculation**, with the result printed on the page.
+WebGPU is the browser API for sending rendering and compute work to the GPU. This guide starts with a triangle: first draw it, then pass an angle from JavaScript to make it spin. After that, a compute shader squares 1,000 numbers and JavaScript reads a few results. The setup is just an HTML file and a JavaScript file served from `localhost` or HTTPS.
 ---
  
-## Part 1: Before you start
+## Part 1: Setup
  
-### JavaScript basics that will help
+### JavaScript used in the examples
  
-You don't need to know everything, but these JavaScript features come up often:
+The examples use a few JavaScript features:
  
-- **`async` / `await` and Promises.** Requesting a GPU and reading results both take time, so these operations are asynchronous.
-- **ES modules** (`<script type="module">`, `import` / `export`). They let you organize JavaScript into files and use `await` at the top level.
-- **Objects and arrays.** WebGPU functions often take an options object, such as `{ label, size, usage }`.
-- **Typed arrays** (`Float32Array`, `Uint32Array`) and **`ArrayBuffer`**. These let you prepare the bytes that WebGPU uses.
-- **Bitwise OR (`|`)** to combine flags, for example `GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST`.
-- **Template strings** (backticks), which are handy for writing shader code.
-- **`requestAnimationFrame`** to run an animation.
-### Other basics that help
+- **`async` / `await` and Promises.** The adapter and device requests are asynchronous. Reading a result from the GPU is too.
+- **ES modules** (`<script type="module">`, `import` / `export`). The examples use a module script, which also allows top-level `await`.
+- **Objects and arrays.** Many WebGPU calls take an options object, for example `{ label, size, usage }`.
+- **Typed arrays** (`Float32Array`, `Uint32Array`) and **`ArrayBuffer`**. Use these to prepare the bytes sent to the GPU.
+- **Bitwise OR (`|`)** combines usage flags: `GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST`.
+- **Template strings** (backticks) hold the WGSL shader source.
+- **`requestAnimationFrame`** calls the render function again for the next frame.
+### A couple of useful basics
  
-- **Bytes and sizes.** A `float` (`f32`) uses 4 bytes, so 3 floats use 12 bytes. GPU buffer sizes are measured in bytes.
-- **A little vector math.** A position can be written as `(x, y)`, and a color as `(r, g, b, a)`. That's enough to start. We'll use `sin` and `cos` to rotate the triangle.
-- **CPU vs GPU.** A CPU handles a few tasks one after another. A GPU can handle many similar tasks at the same time. WebGPU lets you send that kind of work to the GPU.
-### Minimum setup to run WebGPU
+- **Bytes and sizes.** One `f32` takes 4 bytes; three take 12. Buffer sizes are given in bytes.
+- **A little vector math.** Positions use values such as `(x, y)` and colors use `(r, g, b, a)`. The triangle rotation also uses `sin` and `cos`.
+- **CPU vs GPU.** A CPU is suited to a small number of different tasks. A GPU can do the same operation across many values at once. That's useful for graphics and for calculations like the one later in this guide.
+### Browser and local setup
  
 **1. A browser with WebGPU**
  
@@ -47,11 +41,11 @@ You don't need to know everything, but these JavaScript features come up often:
 - **Firefox:** 141 or newer on Windows; 145 or newer on Apple Silicon Macs running macOS Tahoe 26.
 - **Safari:** 26 on macOS, iOS, iPadOS and visionOS.
 - **Linux:** support has been rolling out more slowly. Check the current status for your browser before you start.
-**2. Serve your files from a local server, don't double-click them**
+**2. Serve the page locally**
  
-WebGPU needs a **secure context**: a page served over `https://` or from `localhost`. If you open `index.html` directly from disk (`file://`), `navigator.gpu` will be `undefined`.
+WebGPU needs a **secure context**. Serve the page over `https://` or from `localhost`; opening `index.html` directly (`file://`) leaves `navigator.gpu` as `undefined`.
  
-Pick any of these from your project folder:
+From the project folder, start a server with one of these commands:
  
 ```bash
 npx serve .                # Node.js
@@ -59,19 +53,19 @@ npx http-server .          # Node.js, alternative
 python3 -m http.server     # Python
 ```
  
-You can also use the **Live Server** extension in VS Code, then open the `http://localhost:...` address it shows.
+The **Live Server** extension in VS Code works too. Open the `http://localhost:...` address it shows.
  
 **3. Check that your GPU is really available**
  
-In Chrome or Edge, open `chrome://gpu` (or `edge://gpu`) and look for **"WebGPU: Hardware accelerated"**. If it says software only, check whether your GPU drivers need an update.
+In Chrome or Edge, open `chrome://gpu` (or `edge://gpu`). Find **"WebGPU: Hardware accelerated"**. If the page reports software rendering, check your GPU drivers.
  
-**4. Optional but nice**
+**4. Editor and debugging**
  
 - A **WGSL syntax highlighting** extension for your editor.
-- Keep the **DevTools console** open while you work. WebGPU errors appear there and can help you find problems.
+- Keep the **DevTools console** open. WebGPU validation errors are reported there.
 ### Project structure
  
-You only need two files to get started. No build tools are required.
+The example uses two files and does not need a build step.
  
 ```
 webgpu-start/
@@ -101,23 +95,23 @@ webgpu-start/
 </html>
 ```
  
-Put the JavaScript examples below into **main.js**, in the order shown.
+Add the JavaScript snippets below to **main.js** as you work through the example.
  
 ---
  
-## Part 2: Key concepts
+## Part 2: How the pieces fit together
  
-These are the main ideas used in the examples below.
+The code is easier to follow if you know what WebGPU is doing with each call.
  
 ### 1. WebGPU does two things
  
-- **Render:** draw triangles, lines or points into an image (a *texture*). The canvas is an image.
-- **Compute:** run a function many times at once and save the results in memory.
-Many graphics and computing tasks use one or both of these.
+- **Render:** draw triangles, lines or points into an image (a *texture*). The canvas displays that image.
+- **Compute:** run a function across many items and save the results in memory.
+The triangle uses rendering; the second example uses compute.
  
 ### 2. Shaders are functions that run on the GPU
  
-You write them in **WGSL** (WebGPU Shading Language). There are three kinds:
+WebGPU shaders are written in **WGSL** (WebGPU Shading Language). This guide uses three kinds:
  
 | Shader | Runs once per... | Returns |
 |---|---|---|
@@ -125,11 +119,11 @@ You write them in **WGSL** (WebGPU Shading Language). There are three kinds:
 | `@fragment` | pixel covered by a shape | the pixel's color |
 | `@compute` | item of work you ask for | nothing; it writes into buffers |
  
-A shader is a little like the function you pass to `array.map()`. The difference is that the GPU can run it on many items at the same time.
+Each shader call handles one vertex, pixel, or work item. WebGPU runs many of those calls as part of the same operation.
  
 ### 3. The objects you'll meet
  
-| Object | Think of it as... |
+| Object | Role |
 |---|---|
 | **Adapter** | The physical graphics card |
 | **Device** | Your private connection to it; you create everything else from it |
@@ -144,15 +138,14 @@ A shader is a little like the function you pass to `array.map()`. The difference
  
 ### 4. Record first, run later
  
-This is an important idea to understand:
+WebGPU records commands first; submitting them is what sends the work to the GPU:
  
-- Calls like `setPipeline()` and `draw()` **do nothing right away**. They only **write steps onto a list**.
-- The GPU does the work when you call `device.queue.submit([...])`.
-Think of it like writing a shopping list and handing it over when you're ready for the shopping to begin.
+- Calls like `setPipeline()` and `draw()` **record commands**; they do not immediately draw anything.
+- `device.queue.submit([...])` sends the recorded command buffer to the GPU.
  
 ### 5. Clip space: the GPU's coordinate system
  
-GPU positions are not measured in pixels. The visible area goes from **-1 to +1**:
+GPU positions are not pixel coordinates. In clip space, the visible area goes from **-1 to +1**:
  
 ```
         (0, +1)
@@ -162,22 +155,22 @@ GPU positions are not measured in pixels. The visible area goes from **-1 to +1*
         (0, -1)
 ```
  
-`(0, 0)` is the center of the canvas, no matter its size.
+`(0, 0)` is the center. The canvas size does not change these coordinates.
  
 ### 6. Data must live on the GPU
  
-Shaders cannot read JavaScript variables directly. To share data with a shader:
+JavaScript variables are not visible to a shader. To pass a value across, the example:
  
 1. **Create a buffer** on the GPU, saying what it will be used for (its `usage` flags).
 2. **Copy your data** into it with `device.queue.writeBuffer()`.
 3. **Connect it** to the shader with a **bind group**.
 ### 7. Most objects can't be changed after creation
  
-You can update the *contents* of a buffer, but its size and usage stay the same. If you need a different size, create a new buffer and remove the old one.
+Buffer contents can change; the size and usage flags cannot. For a different size, create another buffer and destroy the old one.
  
 ---
  
-## Part 3: Practice, step by step
+## Part 3: Build the examples
  
 ### Step 1: Request a GPU device
  
@@ -202,9 +195,9 @@ const device = await adapter.requestDevice();
 device.addEventListener('uncapturederror', (e) => console.error('WebGPU error:', e.error.message));
 ```
  
-**What's happening:** first, you ask the browser for an adapter. Then you request a device, which you use to create WebGPU resources. The checks show a message if either step fails.
+The adapter represents the GPU the browser can use. The device is what you'll use to create WebGPU resources. These checks catch a missing WebGPU API or adapter and show a message before stopping.
  
-### Step 2: Connect the canvas
+### Step 2: Configure the canvas
  
 ```js
 const canvas = document.querySelector('canvas');
@@ -221,11 +214,11 @@ function resizeCanvas() {
 }
 ```
  
-**A few things to know:**
+**Canvas details:**
  
-- `getPreferredCanvasFormat()` picks a suitable canvas color format. Use it for this example.
-- A canvas is **300×150 pixels** unless you set its size. CSS only stretches it, which makes it blurry. That's why we set `width` and `height` from the displayed size.
-- The size must **not be 0** or **larger than the GPU's limit**. Either can cause an error.
+- `getPreferredCanvasFormat()` returns the format to use for this canvas.
+- A canvas starts at **300×150 pixels**. CSS can stretch it, but the result may look blurry. The resize function sets the drawing size to match its displayed size.
+- Keep both dimensions **above 0** and **within the GPU's limit**, or WebGPU will report an error.
 ### Step 3: Write a shader for a colorful triangle
  
 ```js
@@ -275,14 +268,11 @@ const shaderCode = /* wgsl */ `
 const module = device.createShaderModule({ label: 'triangle shader', code: shaderCode });
 ```
  
-**What the shader does:**
+The vertex shader picks a corner, rotates it, and passes its position and color to the fragment shader. The GPU fills in the colors between the three corners.
  
-- `vertex_index` is 0, 1 or 2 here. We use it to choose a corner and its color.
-- The vertex shader returns a **position** and a **color**. Values marked with `@location(n)` are passed to the fragment shader.
-- The GPU **blends** the corner colors across the triangle. That is what creates the smooth gradient. These values are called **inter-stage variables**.
-- `var<uniform>` holds read-only data from JavaScript. Every shader call sees the same value, which we use for the rotation angle.
-- `vec2f`, `vec3f` and `vec4f` hold 2, 3 and 4 floats. Colors use values from `0.0` to `1.0`.
-- The last two position values (`0.0, 1.0`) set depth and perspective. For this 2D example, leave them as shown.
+In this example, `vertex_index` is 0, 1 or 2, so it selects one of the three corners and its color. The output marked with `@location(0)` becomes input to the fragment shader. The GPU interpolates those values across the triangle; these are called **inter-stage variables**.
+
+The uniform `u` carries the rotation angle from JavaScript. `vec2f`, `vec3f` and `vec4f` hold 2, 3 and 4 floats. Colors use values from `0.0` to `1.0`. The last two position values (`0.0, 1.0`) set depth and perspective; for this 2D example, leave them as they are.
 ### Step 4: Create the pipeline
  
 ```js
@@ -295,9 +285,9 @@ const pipeline = device.createRenderPipeline({
 });
 ```
  
-**A few things to know:**
+**Pipeline details:**
  
-- Create the pipeline **once** and reuse it each frame. Do not create it inside the render loop.
+- Create the pipeline **once**, then reuse it for each frame. Keep it outside the render loop.
 - `targets[0].format` must match the canvas format, and it pairs with `@location(0)` in the fragment shader.
 ### Step 5: Send data with a uniform buffer
  
@@ -317,11 +307,11 @@ const bindGroup = device.createBindGroup({
 });
 ```
  
-**A few things to know:**
+**Buffer and binding details:**
  
 - **Usage flags** say how a buffer can be used. `UNIFORM` lets a shader read it as a uniform, and `COPY_DST` lets us copy data into it.
 - The **bind group** connects the shader's `@group(0) @binding(0)` to the matching layout and binding in JavaScript.
-### Step 6: Draw every frame
+### Step 6: Render a frame
  
 ```js
 function frame(timeMs) {
@@ -356,18 +346,16 @@ requestAnimationFrame(frame);
  
 ▶️ **Run it:** start your local server and open its `localhost` address. You should see the triangle spin and its colors blend together.
  
-**A few things to know:**
+`getCurrentTexture()` returns the canvas image for the current frame, so call it each time you draw. With `loadOp: 'clear'`, WebGPU fills that image with `clearValue`; `'load'` keeps its previous contents.
  
-- Call `getCurrentTexture()` **every frame** to get the canvas image for that frame.
-- `loadOp: 'clear'` fills the image with `clearValue` before drawing. `'load'` keeps the existing image.
-- Each frame follows the same steps: **update data -> record -> submit**.
+The frame loop has three jobs: **update data -> record -> submit**.
 > 🧪 **Try changing:** the colors, corner positions, or rotation speed (`timeMs / 500`). You can also make a small mistake in the WGSL and check the console message.
 >
 > The triangle may look stretched on a wide screen. Clip space uses the same range on both axes, so the shape does not adjust to the canvas size. Correcting for the aspect ratio is a good next exercise.
  
-### Step 7: A GPU calculation (compute shader)
+### Step 7: Square numbers with a compute shader
  
-Now let's use WebGPU for a calculation. The compute shader will **square 1,000 numbers** on the GPU, and we'll print some of the results on the page.
+The triangle used WebGPU's render pipeline. This example uses a compute shader to **square 1,000 numbers** and prints a few results on the page.
  
 ```js
 const computeCode = /* wgsl */ `
@@ -439,7 +427,7 @@ First 10: 0, 1, 4, 9, 16, 25, 36, 49, 64, 81
 Last: 998001
 ```
  
-**A few things to know:**
+**How the calculation is split up:**
  
 - **Workgroups:** the GPU runs compute work in groups. `@workgroup_size(64)` means each group runs 64 calls. For `n` items, dispatch `Math.ceil(n / 64)` groups. The last group may include extra calls, so **always check the bounds** in the shader.
 - **`global_invocation_id`** gives each call its item's index, much like the index in `map`.
@@ -447,7 +435,7 @@ Last: 998001
 - **`mapAsync` is async:** it waits for the GPU to finish. Copy the data with `.slice(0)` before calling `unmap()`, or you will lose access to it.
 ---
  
-## Part 4: Good habits
+## Part 4: Habits worth keeping
  
 - 🏷️ **Add labels** (`label: 'player buffer'`) to your resources. Labels make error messages easier to understand.
 - 🏗️ **Create once, update often.** Create pipelines, buffers and bind groups at startup. In the loop, update data, record commands and submit them.
@@ -469,7 +457,7 @@ Last: 998001
 | Result array is empty | Read the mapped data after `unmap()` |
 | Last items not computed | Dispatched too few workgroups (use `Math.ceil`) |
  
-## Part 6: Where to go next
+## Part 6: After this example
  
 1. **Vertex buffers:** send positions and colors from JavaScript instead of writing them directly in the shader.
 2. **Storage buffers in render shaders:** use one array to draw many objects.
@@ -477,12 +465,7 @@ Last: 998001
 4. **Instancing:** draw many copies with one draw call.
 5. **Matrices and the depth buffer:** use them to move from 2D to 3D.
 6. **WGSL in depth:** learn more about types, structs, memory layout and alignment.
-## Recap
+## The short version
  
-- **Before you start:** know some async JavaScript, modules and typed arrays. Use a WebGPU browser and a **local server** (`localhost` or `https`).
-- **WebGPU = render + compute.**
-- **Shaders** are functions written in WGSL: vertex shaders handle positions, fragment shaders set colors, and compute shaders do calculations.
-- **Workflow:** get a device -> create a shader and pipeline -> set up buffers and bind groups -> record commands -> **submit**.
-- The GPU starts work only after you submit the commands.
-- Start small, add labels, keep the console open, and build one step at a time.
+Run the examples in a supported browser from a **local server** (`localhost` or `https`). The triangle uses vertex and fragment shaders; the number example uses a compute shader. In both cases, the basic flow is device -> shader module -> pipeline -> buffers + bind groups -> record commands -> **submit**. Keep the console open while you experiment.
  
