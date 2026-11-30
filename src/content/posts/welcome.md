@@ -5,7 +5,6 @@ pubDate: 2026-11-30
 draft: false
 ---
 
-Hi, I'm Aymen.
-I'm a programmer who loves learning and building things.
+Hi, I'm Aymen. I love programming, learning new things, and building useful projects.
 
-This is where I share what I discover along the way. Welcome, and have a look around!
+This blog is where I share what I learn along the way. Welcome, and have a look around!
