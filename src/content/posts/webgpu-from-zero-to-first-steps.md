@@ -1,6 +1,6 @@
 ---
 title: "WebGPU from Zero to First Steps"
-description: "Draw an animated triangle and run a simple GPU calculation with WebGPU."
+description: "A hands-on intro to WebGPU: draw a spinning triangle or cube, run a compute shader, and practice with small exercises. No build step, no libraries."
 pubDate: 2026-11-30
 tags:
   - WebGPU
@@ -10,74 +10,45 @@ tags:
   - Web Development
 draft: false
 ---
- 
-## Introduction
 
-WebGPU is a browser API for using the GPU to render graphics and run calculations in parallel.
-In this hands-on guide, you'll build two small examples: an animated, colorful triangle and a compute shader that squares numbers. Along the way, you'll learn how JavaScript, WGSL shaders, and GPU resources work together—with no build step required.
+## Hands-on tutorial
+
+Learn WebGPU step by step, with real code you can run and break:
+
+1. 🔺 a spinning **triangle**, or a 🧊 **3D cube**
+2. 🧮 a **compute shader** that squares 1,000 numbers
+3. 🧪 **exercises** after each part, with solutions
+
+Two files, a browser and a local server. No framework, no bundler.
 
 ---
- 
-## Part 1: Setup
- 
-### JavaScript used in the examples
- 
-The examples use a few JavaScript features:
- 
-- **`async` / `await` and Promises.** The adapter and device requests are asynchronous. Reading a result from the GPU is too.
-- **ES modules** (`<script type="module">`, `import` / `export`). The examples use a module script, which also allows top-level `await`.
-- **Objects and arrays.** Many WebGPU calls take an options object, for example `{ label, size, usage }`.
-- **Typed arrays** (`Float32Array`, `Uint32Array`) and **`ArrayBuffer`**. Use these to prepare the bytes sent to the GPU.
-- **Bitwise OR (`|`)** combines usage flags: `GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST`.
-- **Template strings** (backticks) hold the WGSL shader source.
-- **`requestAnimationFrame`** calls the render function again for the next frame.
-### A couple of useful basics
- 
-- **Bytes and sizes.** One `f32` takes 4 bytes; three take 12. Buffer sizes are given in bytes.
-- **A little vector math.** Positions use values such as `(x, y)` and colors use `(r, g, b, a)`. The triangle rotation also uses `sin` and `cos`.
-- **CPU vs GPU.** A CPU is suited to a small number of different tasks. A GPU can do the same operation across many values at once. That's useful for graphics and for calculations like the one later in this guide.
-### Browser and local setup
- 
-**1. A browser with WebGPU**
- 
-- **Chrome / Edge:** 113 or newer on Windows, macOS and ChromeOS. Version 121 or newer on Android (Android 12+, with Qualcomm or ARM GPUs).
-- **Firefox:** 141 or newer on Windows; 145 or newer on Apple Silicon Macs running macOS Tahoe 26.
-- **Safari:** 26 on macOS, iOS, iPadOS and visionOS.
-- **Linux:** support has been rolling out more slowly. Check the current status for your browser before you start.
-**2. Serve the page locally**
- 
-WebGPU needs a **secure context**. Serve the page over `https://` or from `localhost`; opening `index.html` directly (`file://`) leaves `navigator.gpu` as `undefined`.
- 
-From the project folder, start a server with one of these commands:
- 
+
+## Setup
+
+**JavaScript you'll use:** `async`/`await`, ES modules, typed arrays (`Float32Array`), and template strings for shader code. One `f32` is 4 bytes, and WebGPU sizes are always in bytes.
+
+**Browser:** Chrome / Edge 113+, Firefox 141+ (Windows), Safari 26. On Linux, check your browser's current status.
+
+**Local server:** WebGPU only works on `https://` or `localhost`. Opening the file directly (`file://`) gives you `navigator.gpu === undefined`.
+
 ```bash
-npx serve .                # Node.js
-npx http-server .          # Node.js, alternative
-python3 -m http.server     # Python
+npx serve .            # or: python3 -m http.server
 ```
- 
-The **Live Server** extension in VS Code works too. Open the `http://localhost:...` address it shows.
- 
-**3. Check that your GPU is really available**
- 
-In Chrome or Edge, open `chrome://gpu` (or `edge://gpu`). Find **"WebGPU: Hardware accelerated"**. If the page reports software rendering, check your GPU drivers.
- 
-**4. Editor and debugging**
- 
-- A **WGSL syntax highlighting** extension for your editor.
-- Keep the **DevTools console** open. WebGPU validation errors are reported there.
-### Project structure
- 
-The example uses two files and does not need a build step.
- 
+
+**Check your GPU:** open `chrome://gpu` and look for *"WebGPU: Hardware accelerated"*.
+
+**Keep DevTools open.** WebGPU errors show up in the console.
+
+Create two files:
+
 ```
 webgpu-start/
 ├── index.html
 └── main.js
 ```
- 
+
 **index.html**
- 
+
 ```html
 <!doctype html>
 <html lang="en">
@@ -97,39 +68,40 @@ webgpu-start/
 </body>
 </html>
 ```
- 
-Add the JavaScript snippets below to **main.js** as you work through the example.
- 
+
+Then add each snippet below to **main.js**, in order.
+
 ---
- 
-## Part 2: How the pieces fit together
- 
-The code is easier to follow if you know what WebGPU is doing with each call.
- 
+
+## How it works (5 minutes of theory)
+
+Read this once before the code, and come back to it when a step feels confusing. Every step below uses these ideas.
+
 ### 1. WebGPU does two things
- 
-- **Render:** draw triangles, lines or points into an image (a *texture*). The canvas displays that image.
-- **Compute:** run a function across many items and save the results in memory.
-The triangle uses rendering; the second example uses compute.
- 
+
+- **Render:** draw triangles, lines or points into an image (a *texture*). The canvas shows that image.
+- **Compute:** run a function over many items and write the results to memory.
+
+Part 1 renders (triangle or cube). Part 2 computes.
+
 ### 2. Shaders are functions that run on the GPU
- 
-WebGPU shaders are written in **WGSL** (WebGPU Shading Language). This guide uses three kinds:
- 
+
+Shaders are written in **WGSL**. If you know Rust, it will look familiar: `fn`, `let`, `var`, and types like `f32` and `u32`.
+
 | Shader | Runs once per... | Returns |
 |---|---|---|
 | `@vertex` | corner (vertex) | where the corner goes on screen |
 | `@fragment` | pixel covered by a shape | the pixel's color |
 | `@compute` | item of work you ask for | nothing; it writes into buffers |
- 
-Each shader call handles one vertex, pixel, or work item. WebGPU runs many of those calls as part of the same operation.
- 
+
+The GPU runs thousands of these calls in parallel. Think of `Array.map`, but on the GPU.
+
 ### 3. The objects you'll meet
- 
+
 | Object | Role |
 |---|---|
 | **Adapter** | The physical graphics card |
-| **Device** | Your private connection to it; you create everything else from it |
+| **Device** | Your connection to it; you create everything else from it |
 | **Canvas context** | Connects a `<canvas>` to the device |
 | **Shader module** | Your compiled WGSL code |
 | **Pipeline** | Shaders plus settings, ready to run (like a compiled program) |
@@ -138,18 +110,18 @@ Each shader call handles one vertex, pixel, or work item. WebGPU runs many of th
 | **Bind group** | Tells the shader which buffers and textures to use |
 | **Command encoder** | Writes a to-do list for the GPU |
 | **Queue** | Where you hand that list to the GPU |
- 
+
 ### 4. Record first, run later
- 
-WebGPU records commands first; submitting them is what sends the work to the GPU:
- 
-- Calls like `setPipeline()` and `draw()` **record commands**; they do not immediately draw anything.
-- `device.queue.submit([...])` sends the recorded command buffer to the GPU.
- 
-### 5. Clip space: the GPU's coordinate system
- 
-GPU positions are not pixel coordinates. In clip space, the visible area goes from **-1 to +1**:
- 
+
+- Calls like `setPipeline()` and `draw()` **only record commands**. Nothing is drawn yet.
+- `device.queue.submit([...])` sends the list to the GPU. That's when the work happens.
+
+If something should be drawn but isn't, check this first.
+
+### 5. Clip space: the GPU's coordinates
+
+Positions aren't pixels. The visible area goes from **-1 to +1** on both axes, whatever the canvas size:
+
 ```
         (0, +1)
            ▲
@@ -157,57 +129,62 @@ GPU positions are not pixel coordinates. In clip space, the visible area goes fr
            ▼
         (0, -1)
 ```
- 
-`(0, 0)` is the center. The canvas size does not change these coordinates.
- 
-### 6. Data must live on the GPU
- 
-JavaScript variables are not visible to a shader. To pass a value across, the example:
- 
-1. **Create a buffer** on the GPU, saying what it will be used for (its `usage` flags).
+
+### 6. Data has to live on the GPU
+
+A shader can't see your JavaScript variables. To send a value:
+
+1. **Create a buffer** and declare what it's for (its `usage` flags).
 2. **Copy your data** into it with `device.queue.writeBuffer()`.
 3. **Connect it** to the shader with a **bind group**.
-### 7. Most objects can't be changed after creation
- 
-Buffer contents can change; the size and usage flags cannot. For a different size, create another buffer and destroy the old one.
- 
+
+### 7. Most objects are fixed after creation
+
+You can change a buffer's *contents*, but not its size or usage. Need a different size? Create a new buffer and destroy the old one.
+
+### The whole flow
+
+**device -> shader -> pipeline -> buffers + bind group -> record commands -> submit**
+
+Keep this in mind. Every example below follows it.
+
 ---
- 
-## Part 3: Build the examples
- 
-### Step 1: Request a GPU device
- 
+
+## Part 1: Draw something
+
+### Step 1: Get the GPU
+
 ```js
 // main.js
 const output = document.querySelector('#output');
- 
+
 if (!navigator.gpu) {
   output.textContent = 'WebGPU is not available. Use a supported browser and open the page from localhost or https.';
   throw new Error('WebGPU not supported');
 }
- 
+
 const adapter = await navigator.gpu.requestAdapter();
 if (!adapter) {
   output.textContent = 'WebGPU is supported, but no GPU adapter was found.';
   throw new Error('No adapter');
 }
- 
+
 const device = await adapter.requestDevice();
- 
+
 // Print any WebGPU error clearly in the console
 device.addEventListener('uncapturederror', (e) => console.error('WebGPU error:', e.error.message));
 ```
- 
-The adapter represents the GPU the browser can use. The device is what you'll use to create WebGPU resources. These checks catch a missing WebGPU API or adapter and show a message before stopping.
- 
-### Step 2: Configure the canvas
- 
+
+The **adapter** is your graphics card. The **device** is your connection to it. You create everything else from the device.
+
+### Step 2: Set up the canvas
+
 ```js
 const canvas = document.querySelector('canvas');
 const context = canvas.getContext('webgpu');
 const format = navigator.gpu.getPreferredCanvasFormat();
 context.configure({ device, format });
- 
+
 // Keep the canvas resolution equal to its size on screen (otherwise it looks blurry)
 function resizeCanvas() {
   const dpr = window.devicePixelRatio || 1;
@@ -216,27 +193,26 @@ function resizeCanvas() {
   canvas.height = Math.max(1, Math.min(Math.round(canvas.clientHeight * dpr), max));
 }
 ```
- 
-**Canvas details:**
- 
-- `getPreferredCanvasFormat()` returns the format to use for this canvas.
-- A canvas starts at **300×150 pixels**. CSS can stretch it, but the result may look blurry. The resize function sets the drawing size to match its displayed size.
-- Keep both dimensions **above 0** and **within the GPU's limit**, or WebGPU will report an error.
-### Step 3: Write a shader for a colorful triangle
- 
+
+A canvas is 300×150 pixels by default, so CSS stretches it and it looks blurry. `resizeCanvas()` fixes that.
+
+### Step 3: Write the shader
+
+The vertex shader places each corner, and the fragment shader colors each pixel (theory, point 2).
+
 ```js
 const shaderCode = /* wgsl */ `
   struct Uniforms {
     angle: f32,
   };
   @group(0) @binding(0) var<uniform> u: Uniforms;
- 
+
   // What the vertex shader passes on to the fragment shader
   struct VertexOut {
     @builtin(position) position: vec4f,
     @location(0) color: vec4f,
   };
- 
+
   @vertex
   fn vs(@builtin(vertex_index) i: u32) -> VertexOut {
     let corners = array(
@@ -249,35 +225,34 @@ const shaderCode = /* wgsl */ `
       vec3f(0.2, 0.9, 0.4), // green
       vec3f(0.2, 0.5, 1.0), // blue
     );
- 
+
     // Rotate the corner by u.angle (radians)
     let p = corners[i];
     let c = cos(u.angle);
     let s = sin(u.angle);
     let rotated = vec2f(p.x * c - p.y * s, p.x * s + p.y * c);
- 
+
     var vsOut: VertexOut;
     vsOut.position = vec4f(rotated, 0.0, 1.0);
     vsOut.color = vec4f(colors[i], 1.0);
     return vsOut;
   }
- 
+
   @fragment
   fn fs(fsIn: VertexOut) -> @location(0) vec4f {
     return fsIn.color; // already blended between the 3 corners by the GPU
   }
 `;
- 
+
 const module = device.createShaderModule({ label: 'triangle shader', code: shaderCode });
 ```
- 
-The vertex shader picks a corner, rotates it, and passes its position and color to the fragment shader. The GPU fills in the colors between the three corners.
- 
-In this example, `vertex_index` is 0, 1 or 2, so it selects one of the three corners and its color. The output marked with `@location(0)` becomes input to the fragment shader. The GPU interpolates those values across the triangle; these are called **inter-stage variables**.
 
-The uniform `u` carries the rotation angle from JavaScript. `vec2f`, `vec3f` and `vec4f` hold 2, 3 and 4 floats. Colors use values from `0.0` to `1.0`. The last two position values (`0.0, 1.0`) set depth and perspective; for this 2D example, leave them as they are.
+- **`@vertex`** runs once per corner and returns its position. **`@fragment`** runs once per pixel and returns its color.
+- Positions are in **clip space** (theory, point 5), so `0.6` means 60% of the way to the edge.
+- The GPU blends the color between the corners. That's where the gradient comes from.
+
 ### Step 4: Create the pipeline
- 
+
 ```js
 const pipeline = device.createRenderPipeline({
   label: 'triangle pipeline',
@@ -287,13 +262,11 @@ const pipeline = device.createRenderPipeline({
   primitive: { topology: 'triangle-list' }, // every 3 vertices = 1 triangle
 });
 ```
- 
-**Pipeline details:**
- 
-- Create the pipeline **once**, then reuse it for each frame. Keep it outside the render loop.
-- `targets[0].format` must match the canvas format, and it pairs with `@location(0)` in the fragment shader.
-### Step 5: Send data with a uniform buffer
- 
+
+A pipeline is your shaders plus settings, ready to run. Create it **once**, never inside the render loop.
+
+### Step 5: Send the angle to the GPU
+
 ```js
 // 16 bytes: room for our one float (plus padding; small uniform buffers are usually rounded up to 16)
 const uniformBuffer = device.createBuffer({
@@ -302,28 +275,26 @@ const uniformBuffer = device.createBuffer({
   usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
 });
 const uniformData = new Float32Array(4); // [angle, 0, 0, 0]
- 
+
 const bindGroup = device.createBindGroup({
   label: 'triangle bind group',
   layout: pipeline.getBindGroupLayout(0),               // matches @group(0)
   entries: [{ binding: 0, resource: { buffer: uniformBuffer } }], // matches @binding(0)
 });
 ```
- 
-**Buffer and binding details:**
- 
-- **Usage flags** say how a buffer can be used. `UNIFORM` lets a shader read it as a uniform, and `COPY_DST` lets us copy data into it.
-- The **bind group** connects the shader's `@group(0) @binding(0)` to the matching layout and binding in JavaScript.
-### Step 6: Render a frame
- 
+
+This is theory point 6 in practice: **buffer -> write data -> bind group**. `UNIFORM` lets the shader read the buffer, and `COPY_DST` lets us write into it.
+
+### Step 6: Render every frame
+
 ```js
 function frame(timeMs) {
   resizeCanvas();
- 
+
   // 1. Update data on the GPU
   uniformData[0] = timeMs / 1000;                 // angle = seconds -> about one turn every 6 s
   device.queue.writeBuffer(uniformBuffer, 0, uniformData);
- 
+
   // 2. Record commands
   const encoder = device.createCommandEncoder({ label: 'frame' });
   const pass = encoder.beginRenderPass({
@@ -338,32 +309,185 @@ function frame(timeMs) {
   pass.setBindGroup(0, bindGroup);
   pass.draw(3); // run the vertex shader 3 times -> 1 triangle
   pass.end();
- 
+
   // 3. Hand the list to the GPU, which actually draws now
   device.queue.submit([encoder.finish()]);
- 
+
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 ```
- 
-▶️ **Run it:** start your local server and open its `localhost` address. You should see the triangle spin and its colors blend together.
- 
-`getCurrentTexture()` returns the canvas image for the current frame, so call it each time you draw. With `loadOp: 'clear'`, WebGPU fills that image with `clearValue`; `'load'` keeps its previous contents.
- 
-The frame loop has three jobs: **update data -> record -> submit**.
-> 🧪 **Try changing:** the colors, corner positions, or rotation speed (`timeMs / 500`). You can also make a small mistake in the WGSL and check the console message.
->
-> The triangle may look stretched on a wide screen. Clip space uses the same range on both axes, so the shape does not adjust to the canvas size. Correcting for the aspect ratio is a good next exercise.
- 
-### Step 7: Square numbers with a compute shader
- 
-The triangle used WebGPU's render pipeline. This example uses a compute shader to **square 1,000 numbers** and prints a few results on the page.
- 
+
+▶️ **Run it.** You should see a spinning, colorful triangle. 🎉
+
+Every frame does **update -> record -> submit**. Every WebGPU render loop has this shape, even in big engines. They just record more commands.
+
+### Step 6b (optional): Make it a cube 🧊
+
+Prefer 3D? Change three things.
+
+**1. Replace the vertex shader** from Step 3 (the fragment shader stays the same):
+
+```wgsl
+@vertex
+fn vs(@builtin(vertex_index) i: u32) -> VertexOut {
+  let corners = array(
+    vec3f(-1, -1, -1), vec3f(1, -1, -1), vec3f(1, 1, -1), vec3f(-1, 1, -1),
+    vec3f(-1, -1,  1), vec3f(1, -1,  1), vec3f(1, 1,  1), vec3f(-1, 1,  1),
+  );
+  // 6 faces × 2 triangles × 3 corners = 36 vertices
+  let indices = array<u32, 36>(
+    0, 1, 2, 0, 2, 3,   4, 5, 6, 4, 6, 7,   0, 3, 7, 0, 7, 4,
+    1, 5, 6, 1, 6, 2,   0, 4, 5, 0, 5, 1,   3, 2, 6, 3, 6, 7,
+  );
+  let p = corners[indices[i]];
+
+  // Spin around Y, then tilt around X
+  let a = u.angle;
+  var q = vec3f(p.x * cos(a) + p.z * sin(a), p.y, -p.x * sin(a) + p.z * cos(a));
+  let b = a * 0.7;
+  q = vec3f(q.x, q.y * cos(b) - q.z * sin(b), q.y * sin(b) + q.z * cos(b));
+
+  // Push it 4 units away; dividing by distance (w) gives perspective
+  let d = q.z + 4.0;
+
+  var vsOut: VertexOut;
+  vsOut.position = vec4f(q.xy * 2.0, d - 1.0, d);
+  vsOut.color = vec4f(p * 0.5 + 0.5, 1.0); // corner position -> color
+  return vsOut;
+}
+```
+
+**2. Add a depth test** to the pipeline in Step 4, so front faces hide the back ones:
+
+```js
+depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' },
+```
+
+**3. In Step 6**, add a depth texture that follows the canvas size, and draw 36 vertices:
+
+```js
+let depthTexture;
+
+function frame(timeMs) {
+  resizeCanvas();
+  if (depthTexture?.width !== canvas.width || depthTexture?.height !== canvas.height) {
+    depthTexture?.destroy();
+    depthTexture = device.createTexture({
+      size: [canvas.width, canvas.height],
+      format: 'depth24plus',
+      usage: GPUTextureUsage.RENDER_ATTACHMENT,
+    });
+  }
+  // ...same as before, then add to beginRenderPass({ ... }):
+  //   depthStencilAttachment: {
+  //     view: depthTexture.createView(),
+  //     depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store',
+  //   },
+  // ...and replace pass.draw(3) with:
+  pass.draw(36);
+  // ...pass.end(), submit and requestAnimationFrame as before
+}
+```
+
+Same flow as before, just more math in the shader and one extra texture.
+
+### 🧪 Practice: render
+
+Try each one yourself before opening the solution.
+
+**1. Spin it twice as fast.**
+
+<details>
+<summary>Solution</summary>
+
+```js
+uniformData[0] = timeMs / 500;
+```
+
+</details>
+
+**2. Break the shader on purpose.** Remove a `;` in the WGSL and read the console. Get used to these messages; they're usually clear.
+
+**3. Draw a square instead of a triangle.** Hint: a square is two triangles, so 6 corners.
+
+<details>
+<summary>Solution</summary>
+
+In the shader, use 6 corners and 6 colors:
+
+```wgsl
+let corners = array(
+  vec2f(-0.5, -0.5), vec2f(0.5, -0.5), vec2f(0.5, 0.5),  // first triangle
+  vec2f(-0.5, -0.5), vec2f(0.5, 0.5), vec2f(-0.5, 0.5),  // second triangle
+);
+let colors = array(
+  vec3f(1, 0.2, 0.3), vec3f(0.2, 0.9, 0.4), vec3f(0.2, 0.5, 1),
+  vec3f(1, 0.2, 0.3), vec3f(0.2, 0.5, 1), vec3f(1, 0.8, 0.2),
+);
+```
+
+And in `frame()`:
+
+```js
+pass.draw(6);
+```
+
+</details>
+
+**4. Fix the stretch.** On a wide screen the shape looks stretched, because clip space is -1..+1 on both axes. Send the aspect ratio to the shader and correct `x`.
+
+<details>
+<summary>Solution</summary>
+
+The uniform buffer already has room for 4 floats. Add a field:
+
+```wgsl
+struct Uniforms {
+  angle: f32,
+  aspect: f32,
+};
+```
+
+```wgsl
+vsOut.position = vec4f(rotated.x / u.aspect, rotated.y, 0.0, 1.0);
+```
+
+And in `frame()`, after `resizeCanvas()`:
+
+```js
+uniformData[1] = canvas.width / canvas.height;
+```
+
+</details>
+
+**5. Make the colors pulse.** Hint: the fragment shader can read `u` too.
+
+<details>
+<summary>Solution</summary>
+
+```wgsl
+@fragment
+fn fs(fsIn: VertexOut) -> @location(0) vec4f {
+  let pulse = 0.6 + 0.4 * sin(u.angle * 3.0);
+  return vec4f(fsIn.color.rgb * pulse, 1.0);
+}
+```
+
+</details>
+
+---
+
+## Part 2: Compute with the GPU
+
+### Step 7: Square 1,000 numbers
+
+The GPU isn't only for drawing. A **compute shader** runs the same function over many values at once, like `Array.map` but in parallel. This is the same machinery behind the matrix math in the local LLMs I like to experiment with.
+
 ```js
 const computeCode = /* wgsl */ `
   @group(0) @binding(0) var<storage, read_write> numbers: array<f32>;
- 
+
   @compute @workgroup_size(64)
   fn main(@builtin(global_invocation_id) id: vec3u) {
     let i = id.x;
@@ -371,16 +495,16 @@ const computeCode = /* wgsl */ `
     numbers[i] = numbers[i] * numbers[i];
   }
 `;
- 
+
 const computePipeline = device.createComputePipeline({
   label: 'square pipeline',
   layout: 'auto',
   compute: { module: device.createShaderModule({ code: computeCode }), entryPoint: 'main' },
 });
- 
+
 // Input data: 0, 1, 2, ... 999
 const input = Float32Array.from({ length: 1000 }, (_, i) => i);
- 
+
 // Buffer the shader reads and writes
 const workBuffer = device.createBuffer({
   label: 'work buffer',
@@ -388,19 +512,19 @@ const workBuffer = device.createBuffer({
   usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
 });
 device.queue.writeBuffer(workBuffer, 0, input);
- 
+
 // Buffer that JavaScript is allowed to read
 const readBuffer = device.createBuffer({
   label: 'read buffer',
   size: input.byteLength,
   usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
 });
- 
+
 const computeBindGroup = device.createBindGroup({
   layout: computePipeline.getBindGroupLayout(0),
   entries: [{ binding: 0, resource: { buffer: workBuffer } }],
 });
- 
+
 // Record: run the shader, then copy the result into the readable buffer
 const encoder = device.createCommandEncoder({ label: 'compute' });
 const pass = encoder.beginComputePass();
@@ -410,44 +534,77 @@ pass.dispatchWorkgroups(Math.ceil(input.length / 64)); // 16 groups × 64 = 1024
 pass.end();
 encoder.copyBufferToBuffer(workBuffer, 0, readBuffer, 0, input.byteLength);
 device.queue.submit([encoder.finish()]);
- 
+
 // Read the result back
 await readBuffer.mapAsync(GPUMapMode.READ);
 const result = new Float32Array(readBuffer.getMappedRange().slice(0)); // copy before unmap
 readBuffer.unmap();
- 
+
 output.textContent =
   `GPU squared ${result.length} numbers.\n` +
   `First 10: ${Array.from(result.slice(0, 10)).join(', ')}\n` +
   `Last: ${result[result.length - 1]}`;
 ```
- 
-▶️ **Run it:** the results will appear below the triangle:
- 
+
+▶️ **Run it.** Below the canvas you'll see:
+
 ```
 GPU squared 1000 numbers.
 First 10: 0, 1, 4, 9, 16, 25, 36, 49, 64, 81
 Last: 998001
 ```
- 
-**How the calculation is split up:**
- 
-- **Workgroups:** the GPU runs compute work in groups. `@workgroup_size(64)` means each group runs 64 calls. For `n` items, dispatch `Math.ceil(n / 64)` groups. The last group may include extra calls, so **always check the bounds** in the shader.
-- **`global_invocation_id`** gives each call its item's index, much like the index in `map`.
-- **Why two buffers?** JavaScript cannot read GPU memory directly. It has to **map** a buffer, but a `MAP_READ` buffer cannot also be used as shader `STORAGE`. So we copy the result from the work buffer into a second buffer before reading it.
-- **`mapAsync` is async:** it waits for the GPU to finish. Copy the data with `.slice(0)` before calling `unmap()`, or you will lose access to it.
+
+- **Workgroups:** `@workgroup_size(64)` runs 64 calls per group. For `n` items, dispatch `Math.ceil(n / 64)` groups, and **check bounds** in the shader because the last group may go past the end.
+- **Two buffers:** JavaScript can only read a `MAP_READ` buffer, and that can't also be `STORAGE`. So copy the result over, then read it.
+- **`.slice(0)` before `unmap()`**, or your data disappears.
+
+### 🧪 Practice: compute
+
+**1. Cube the numbers instead of squaring them.**
+
+<details>
+<summary>Solution</summary>
+
+```wgsl
+numbers[i] = numbers[i] * numbers[i] * numbers[i];
+```
+
+</details>
+
+**2. Use a workgroup size of 256.** What else has to change?
+
+<details>
+<summary>Solution</summary>
+
+Two places, and they must agree:
+
+```wgsl
+@compute @workgroup_size(256)
+```
+
+```js
+pass.dispatchWorkgroups(Math.ceil(input.length / 256));
+```
+
+</details>
+
+**3. Square 1,000,000 numbers.** Look at the last result. Is it exact?
+
+<details>
+<summary>Solution</summary>
+
+```js
+const input = Float32Array.from({ length: 1_000_000 }, (_, i) => i);
+```
+
+It runs just as fast, but the last value isn't exactly `999998000001`. An `f32` only keeps about 7 significant digits. Precision matters on the GPU, so keep it in mind.
+
+</details>
+
 ---
- 
-## Part 4: Habits worth keeping
- 
-- 🏷️ **Add labels** (`label: 'player buffer'`) to your resources. Labels make error messages easier to understand.
-- 🏗️ **Create once, update often.** Create pipelines, buffers and bind groups at startup. In the loop, update data, record commands and submit them.
-- 📦 **Submit once per frame.** Put that frame's work into one encoder.
-- 🧯 **Check for WebGPU support** and show a clear message if it is missing.
-- 🔌 **Handle device loss** in real apps. Listen to `device.lost` and recreate resources if the GPU resets.
-- 🐢 **Take it step by step.** Start by drawing one triangle.
-## Part 5: Common problems
- 
+
+## When something breaks
+
 | Symptom | Likely cause |
 |---|---|
 | `navigator.gpu` is `undefined` | Page opened as `file://`, or the browser doesn't support WebGPU |
@@ -459,16 +616,33 @@ Last: 998001
 | Pipeline / format error | Pipeline `targets` format differs from the canvas format |
 | Result array is empty | Read the mapped data after `unmap()` |
 | Last items not computed | Dispatched too few workgroups (use `Math.ceil`) |
- 
-## Part 6: After this example
- 
-1. **Vertex buffers:** send positions and colors from JavaScript instead of writing them directly in the shader.
-2. **Storage buffers in render shaders:** use one array to draw many objects.
-3. **Textures and samplers:** add images to shapes.
-4. **Instancing:** draw many copies with one draw call.
-5. **Matrices and the depth buffer:** use them to move from 2D to 3D.
-6. **WGSL in depth:** learn more about types, structs, memory layout and alignment.
-## The short version
- 
-Run the examples in a supported browser from a **local server** (`localhost` or `https`). The triangle uses vertex and fragment shaders; the number example uses a compute shader. In both cases, the basic flow is device -> shader module -> pipeline -> buffers + bind groups -> record commands -> **submit**. Keep the console open while you experiment.
- 
+
+## My habits
+
+- 🏷️ **Label everything.** Error messages use the labels.
+- 🏗️ **Create once, update often.** Pipelines and buffers at startup; in the loop, only update, record and submit.
+- 🔌 **Handle `device.lost`** in real apps.
+- 🐢 **One small step at a time.** When something breaks, you know what changed.
+
+## What's next
+
+Vertex buffers, textures, instancing, then matrices and real 3D. I'll cover some of these in future posts, including how they map onto a Rust and WebAssembly engine like wamr3d.
+
+If you build something with this, or get stuck, find me on [GitHub](https://github.com/aymen94). Happy hacking! 🚀
+
+## One more thing…
+
+<details id="bonus">
+<summary>🎁 Open me</summary>
+<p>🎉 <strong>Congratulations!</strong> You can talk to the GPU now. 🥳</p>
+<p>This is the code from this post, running live on <strong>your</strong> GPU, right here on the page. 👇 <strong>Click it</strong> to switch between the cube 🧊 and the triangle 🔺. Have fun! 😄</p>
+<canvas id="bonus-canvas" style="display:block;width:100%;max-width:480px;aspect-ratio:3/2;background:#111;cursor:pointer"></canvas>
+<p id="bonus-msg" class="muted"></p>
+</details>
+
+<script type="module">
+const box = document.getElementById('bonus');
+box.addEventListener('toggle', () => box.open && import('/blog/bonus/webgpu-bonus.js'), { once: true });
+</script>
+
+No libraries, no build step: the whole thing is one small file, [webgpu-bonus.js](/blog/bonus/webgpu-bonus.js). 😉

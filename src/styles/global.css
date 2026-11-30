@@ -55,12 +55,17 @@ body {
   margin: 0;
 }
 
+@view-transition {
+  navigation: auto;
+}
+
 a {
+  color: var(--link);
   text-decoration: none;
 }
 
 a:hover {
-  text-decoration: none;
+  color: var(--link-hover);
 }
 
 :focus-visible {
@@ -127,13 +132,13 @@ a:hover {
 
 .container {
   min-height: calc(100vh - 145px);
-  padding-block: 2rem 3rem;
+  padding-block: 2rem;
 }
 
 h1 {
   margin: 0;
-  font-size: clamp(1.75rem, 5vw, 2.25rem);
-  line-height: 1.25;
+  font-size: clamp(2rem, 6vw, 2.5rem);
+  line-height: 1.2;
 }
 
 h2 {
@@ -147,7 +152,7 @@ h2 {
 
 .intro p {
   max-width: 62ch;
-  margin: .65rem 0 0;
+  margin: .75rem 0 0;
 }
 
 .page-columns {
