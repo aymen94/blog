@@ -704,10 +704,8 @@ That is the whole CUDA idea. Everything else (shared memory, streams, tensor cor
 
 You can talk to the GPU in C++ now. 
 
-**Go further:**
+**Other resources:**
 
 - [An Even Easier Introduction to CUDA](https://developer.nvidia.com/blog/even-easier-introduction-cuda/), by Mark Harris (NVIDIA Technical Blog): the classic version of this exercise
 - [CUDA Programming Guide](https://docs.nvidia.com/cuda/cuda-programming-guide/): the official reference
 - [CUDA C++ Best Practices Guide](https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/): what to learn next about performance
-
-[← Back to articles](/blog/)
