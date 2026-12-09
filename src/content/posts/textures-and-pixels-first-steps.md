@@ -360,6 +360,11 @@ render();
 
 **Run it.** You should see an 8×8 checkerboard filling the canvas.
 
+<figure>
+  <div role="img" aria-label="An 8 by 8 checkerboard texture enlarged to fill a square" style="width: min(100%, 160px); aspect-ratio: 1; border: 1px solid #888; background: conic-gradient(#f0f0f0 25%, #1e1e6e 0 50%, #f0f0f0 0 75%, #1e1e6e 0); background-size: 40px 40px;"></div>
+  <figcaption>Preview: the 8×8 texture enlarged to fill the canvas.</figcaption>
+</figure>
+
 Think about what happened. Your texture has 64 texels. Your canvas has 262,144 pixels. The fragment shader ran 262,144 times, and each run picked one of the 64 texels. Every texel now covers a 64×64 block of screen pixels.
 
 And look at `context.getCurrentTexture()`: the "screen" you drew into is just another texture (theory, point 4).
@@ -381,6 +386,11 @@ fn fs(in: VSOut) -> @location(0) vec4f {
   return vec4f(gray, gray, gray, c.a);
 }
 ```
+
+<figure>
+  <div role="img" aria-label="A grayscale checkerboard" style="width: min(100%, 160px); aspect-ratio: 1; border: 1px solid #888; background: conic-gradient(#f0f0f0 25%, #1e1e6e 0 50%, #f0f0f0 0 75%, #1e1e6e 0); background-size: 40px 40px; filter: grayscale(1);"></div>
+  <figcaption>Preview: the same checkerboard with its colors converted to grayscale.</figcaption>
+</figure>
 
 **Run it.** The blue squares become gray.
 
@@ -413,6 +423,13 @@ function frame(time) {
 requestAnimationFrame(frame);
 ```
 
+<figure>
+  <div role="img" aria-label="A checkerboard with one red texel highlighted on the fourth row" style="position: relative; width: min(100%, 160px); aspect-ratio: 1; border: 1px solid #888; background: conic-gradient(#f0f0f0 25%, #1e1e6e 0 50%, #f0f0f0 0 75%, #1e1e6e 0); background-size: 40px 40px;">
+    <span aria-hidden="true" style="position: absolute; left: 0; top: 60px; width: 20px; height: 20px; background: #ff2828;"></span>
+  </div>
+  <figcaption>Preview: one frame of the animation, with the red texel on row 3. It moves across the row as the code runs.</figcaption>
+</figure>
+
 **Run it.** A red square walks across the board.
 
 Same flow as before, just repeated: **edit bytes -> upload -> draw -> the browser shows it at the next refresh.** Real engines do this too, but they try to upload as little as possible, because moving data from CPU to GPU is slow compared to the GPU's own work.
@@ -437,6 +454,13 @@ const sampler = device.createSampler({
 });
 ```
 
+<figure>
+  <div style="width: min(100%, 160px); aspect-ratio: 1; overflow: hidden; border: 1px solid #888;">
+    <div role="img" aria-label="A softly blurred checkerboard" style="width: 100%; height: 100%; background: conic-gradient(#f0f0f0 25%, #1e1e6e 0 50%, #f0f0f0 0 75%, #1e1e6e 0); background-size: 40px 40px; filter: blur(2px);"></div>
+  </div>
+  <figcaption>Preview: linear filtering softens the edges between texels.</figcaption>
+</figure>
+
 With only 8 texels for 512 pixels, `linear` mixes neighbours a lot, so you get soft gradients between the squares.
 
 </details>
@@ -451,6 +475,13 @@ Hint: look at how `uv.y` is computed in the vertex shader.
 ```wgsl
 out.uv = vec2f((p.x + 1.0) * 0.5, (p.y + 1.0) * 0.5); // v now goes up
 ```
+
+<figure>
+  <div role="img" aria-label="A checkerboard with the red texel on the fifth row after flipping" style="position: relative; width: min(100%, 160px); aspect-ratio: 1; border: 1px solid #888; background: conic-gradient(#f0f0f0 25%, #1e1e6e 0 50%, #f0f0f0 0 75%, #1e1e6e 0); background-size: 40px 40px;">
+    <span aria-hidden="true" style="position: absolute; left: 0; top: 80px; width: 20px; height: 20px; background: #ff2828;"></span>
+  </div>
+  <figcaption>Preview: the red texel appears one row lower after flipping the image.</figcaption>
+</figure>
 
 The red texel from Step 9 now walks along row 4 from the top instead of row 3.
 
@@ -476,6 +507,11 @@ const sampler = device.createSampler({
 return textureSample(tex, samp, in.uv * 4.0);
 ```
 
+<figure>
+  <div role="img" aria-label="A tightly tiled blue-and-light checkerboard" style="width: min(100%, 160px); aspect-ratio: 1; border: 1px solid #888; background: conic-gradient(#f0f0f0 25%, #1e1e6e 0 50%, #f0f0f0 0 75%, #1e1e6e 0); background-size: 10px 10px;"></div>
+  <figcaption>Preview: the 8×8 texture tiled 4 times in each direction.</figcaption>
+</figure>
+
 </details>
 
 **4. Invert the colors.** Every bright pixel becomes dark and the reverse.
@@ -487,6 +523,11 @@ return textureSample(tex, samp, in.uv * 4.0);
 let c = textureSample(tex, samp, in.uv);
 return vec4f(1.0 - c.rgb, c.a);
 ```
+
+<figure>
+  <div role="img" aria-label="An inverted checkerboard with dark and light colors swapped" style="width: min(100%, 160px); aspect-ratio: 1; border: 1px solid #888; background: conic-gradient(#0f0f0f 25%, #e1e191 0 50%, #0f0f0f 0 75%, #e1e191 0); background-size: 40px 40px;"></div>
+  <figcaption>Preview: the checkerboard colors inverted.</figcaption>
+</figure>
 
 </details>
 
