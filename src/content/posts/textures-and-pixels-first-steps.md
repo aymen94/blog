@@ -358,7 +358,7 @@ function render() {
 render();
 ```
 
-▶️ **Run it.** You should see an 8×8 checkerboard filling the canvas.
+**Run it.** You should see an 8×8 checkerboard filling the canvas.
 
 Think about what happened. Your texture has 64 texels. Your canvas has 262,144 pixels. The fragment shader ran 262,144 times, and each run picked one of the 64 texels. Every texel now covers a 64×64 block of screen pixels.
 
@@ -382,7 +382,7 @@ fn fs(in: VSOut) -> @location(0) vec4f {
 }
 ```
 
-▶️ **Run it.** The blue squares become gray.
+**Run it.** The blue squares become gray.
 
 The texture did not change. Only the output matrix did. This is theory, point 5: the texture is input, the screen is computed.
 
@@ -413,7 +413,7 @@ function frame(time) {
 requestAnimationFrame(frame);
 ```
 
-▶️ **Run it.** A red square walks across the board.
+**Run it.** A red square walks across the board.
 
 Same flow as before, just repeated: **edit bytes -> upload -> draw -> the browser shows it at the next refresh.** Real engines do this too, but they try to upload as little as possible, because moving data from CPU to GPU is slow compared to the GPU's own work.
 
