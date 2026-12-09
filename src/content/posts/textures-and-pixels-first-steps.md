@@ -1,8 +1,8 @@
 ---
 title: "GPU Textures and Pixels: First Steps"
 description: "How the GPU turns a grid of numbers into the image on your screen. Build a texture by hand, put it on the screen with WebGPU, then change it every frame. No build step, no libraries."
-author: "Aymen Naghmouchi"
-date: 2026-12-08
+pubDate: 2026-12-08
+draft: false
 tags: ["webgpu", "gpu", "wgsl", "javascript"]
 ---
 
